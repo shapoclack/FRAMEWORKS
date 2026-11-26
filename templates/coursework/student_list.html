@@ -78,7 +78,7 @@
                                 {% if topics %}
                                     {% for topic in topics %}
                                     <div>
-                                        <a href="{% url 'coursework:topic_detail' topic.id %}" class="small fw-semibold text-decoration-none">
+                                        <a href="{{ topic.get_absolute_url }}" class="small fw-semibold text-decoration-none">
                                             {{ topic.title|truncatechars:45 }}
                                         </a>
                                         <span class="badge bg-{{ topic.status_badge_class }} badge-status ms-1" style="font-size: 0.7rem;">

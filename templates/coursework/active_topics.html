@@ -8,7 +8,7 @@
         <h2 class="fw-bold mb-1 text-primary">
             <i class="bi bi-briefcase-fill me-2"></i>Темы в процессе выполнения
         </h2>
-        <p class="text-muted mb-0">Связанные данные из трёх таблиц (topics, supervisors, students) через SQL JOIN</p>
+        <p class="text-muted mb-0">Связанные данные из моделей Topic, Supervisor и Student через Django ORM</p>
     </div>
     <div>
         <span class="badge bg-primary fs-6 px-3 py-2 rounded-pill">
@@ -34,7 +34,7 @@
                     </div>
 
                     <h5 class="fw-bold mb-2">
-                        <a href="{% url 'coursework:topic_detail' topic.id %}" class="text-decoration-none text-dark">
+                        <a href="{% url 'coursework:topic_detail' topic.slug %}" class="text-decoration-none text-dark">
                             {{ topic.title }}
                         </a>
                     </h5>
@@ -62,9 +62,9 @@
 
                     <div class="d-flex justify-content-between align-items-center mt-auto pt-2 border-top small">
                         <span class="text-danger fw-bold">
-                            <i class="bi bi-calendar-check me-1"></i>Дедлайн: {{ topic.deadline }}
+                            <i class="bi bi-calendar-check me-1"></i>Дедлайн: {{ topic.deadline|date:"d.m.Y"|default:"Не установлен" }}
                         </span>
-                        <a href="{% url 'coursework:topic_detail' topic.id %}" class="btn btn-sm btn-outline-primary">
+                        <a href="{% url 'coursework:topic_detail' topic.slug %}" class="btn btn-sm btn-outline-primary">
                             Подробнее <i class="bi bi-chevron-right ms-1"></i>
                         </a>
                     </div>

@@ -116,7 +116,7 @@
                     <tr>
                         <td class="fw-bold text-muted">{{ topic.id }}</td>
                         <td>
-                            <a href="{% url 'coursework:topic_detail' topic.id %}" class="fw-semibold text-decoration-none text-dark">
+                            <a href="{{ topic.get_absolute_url }}" class="fw-semibold text-decoration-none text-dark">
                                 {{ topic.title }}
                             </a>
                             {% if topic.student %}
@@ -135,7 +135,7 @@
                             </span>
                         </td>
                         <td class="text-end">
-                            <a href="{% url 'coursework:topic_detail' topic.id %}" class="btn btn-sm btn-outline-secondary">
+                            <a href="{{ topic.get_absolute_url }}" class="btn btn-sm btn-outline-secondary">
                                 Подробнее
                             </a>
                         </td>

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Статистика курсовых работ (SQL-аналитика){% endblock %}
+{% block title %}Статистика курсовых работ (Django ORM){% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
@@ -8,29 +8,29 @@
         <h2 class="fw-bold mb-1 text-primary">
             <i class="bi bi-graph-up me-2"></i>Статистика и аналитика курсовых работ
         </h2>
-        <p class="text-muted mb-0">Агрегатные функции SQL (COUNT, SUM, AVG, MIN, MAX), группировка GROUP BY и фильтрация групп HAVING</p>
+        <p class="text-muted mb-0">Агрегатные функции Django ORM (Count, Sum, Avg, Min, Max), annotate() и фильтрация групп</p>
     </div>
     <div>
         <span class="badge bg-primary fs-6 px-3 py-2 rounded-pill">
-            <i class="bi bi-database me-1"></i>SQLite Analytics
+            <i class="bi bi-database me-1"></i>Django ORM Analytics
         </span>
     </div>
 </div>
 
-<!-- Сводные агрегатные показатели (COUNT, SUM) -->
+<!-- Сводные агрегатные показатели (aggregate + Count) -->
 <div class="row g-3 mb-4">
     <div class="col-md-3">
         <div class="card shadow-sm border-primary p-3 text-center">
             <div class="text-muted small fw-semibold">Всего тем курсовых</div>
             <div class="display-6 fw-bold text-primary">{{ summary.total_topics|default:0 }}</div>
-            <small class="text-muted">Агрегат COUNT(*)</small>
+            <small class="text-muted">aggregate(Count("id"))</small>
         </div>
     </div>
     <div class="col-md-3">
         <div class="card shadow-sm border-success p-3 text-center">
             <div class="text-muted small fw-semibold">Свободных тем</div>
             <div class="display-6 fw-bold text-success">{{ summary.free_topics|default:0 }}</div>
-            <small class="text-muted">SUM(CASE WHEN свободны)</small>
+            <small class="text-muted">Count с фильтром Q()</small>
         </div>
     </div>
     <div class="col-md-3">
@@ -45,6 +45,34 @@
             <div class="text-muted small fw-semibold">Защищено работ</div>
             <div class="display-6 fw-bold text-info">{{ summary.defended_topics|default:0 }}</div>
             <small class="text-muted">Статус «защищена»</small>
+        </div>
+    </div>
+</div>
+
+<!-- Сводка по лимитам руководителей (Avg, Min, Max, Sum) -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+        <div class="border rounded p-3 bg-light text-center">
+            <div class="text-muted small">Средний лимит (Avg)</div>
+            <div class="fs-4 fw-bold text-dark">{{ supervisor_limits.avg_max_topics|floatformat:1|default:"0" }}</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="border rounded p-3 bg-light text-center">
+            <div class="text-muted small">Минимальный лимит (Min)</div>
+            <div class="fs-4 fw-bold text-dark">{{ supervisor_limits.min_max_topics|default:0 }}</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="border rounded p-3 bg-light text-center">
+            <div class="text-muted small">Максимальный лимит (Max)</div>
+            <div class="fs-4 fw-bold text-dark">{{ supervisor_limits.max_max_topics|default:0 }}</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="border rounded p-3 bg-light text-center">
+            <div class="text-muted small">Суммарная квота (Sum)</div>
+            <div class="fs-4 fw-bold text-dark">{{ supervisor_limits.total_capacity|default:0 }}</div>
         </div>
     </div>
 </div>
