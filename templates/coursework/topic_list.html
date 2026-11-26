@@ -11,6 +11,9 @@
         <p class="text-muted mb-0">Поиск, выбор и проверка доступности тем для закрепления</p>
     </div>
     <div class="d-flex flex-wrap gap-2 align-items-center">
+        <a href="{% url 'coursework:topic_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-1"></i>Добавить тему
+        </a>
         <a href="{% url 'coursework:available' %}" class="btn btn-success">
             <i class="bi bi-search-heart me-1"></i>Найти свободную тему
         </a>
@@ -20,35 +23,58 @@
     </div>
 </div>
 
-<!-- Панель поиска и фильтрации -->
+<!-- Панель поиска, фильтрации и сортировки -->
 <div class="card p-3 shadow-sm mb-4">
-    <form method="get" action="{% url 'coursework:topic_list' %}" class="row g-3 align-items-center">
+    <form method="get" action="{% url 'coursework:topic_list' %}" class="row g-3 align-items-start">
         <!-- Поле поиска -->
-        <div class="col-md-5">
+        <div class="col-md-4">
+            <label for="{{ filter_form.q.id_for_label }}" class="form-label small text-muted mb-1">{{ filter_form.q.label }}</label>
             <div class="input-group">
                 <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
-                <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Поиск по названию или описанию...">
+                {{ filter_form.q }}
             </div>
+            {% if filter_form.q.errors %}
+            <div class="invalid-feedback d-block">{{ filter_form.q.errors|striptags }}</div>
+            {% endif %}
         </div>
 
         <!-- Фильтр по руководителю -->
-        <div class="col-md-4">
-            <select name="supervisor" class="form-select">
-                <option value="">Все руководители</option>
-                {% for sup in supervisors %}
-                <option value="{{ sup.id }}" {% if current_supervisor == sup.id|stringformat:"s" %}selected{% endif %}>
-                    {{ sup.full_name }} ({{ sup.degree }})
-                </option>
-                {% endfor %}
-            </select>
+        <div class="col-md-3">
+            <label for="{{ filter_form.supervisor.id_for_label }}" class="form-label small text-muted mb-1">{{ filter_form.supervisor.label }}</label>
+            {{ filter_form.supervisor }}
+            {% if filter_form.supervisor.errors %}
+            <div class="invalid-feedback d-block">{{ filter_form.supervisor.errors|striptags }}</div>
+            {% endif %}
         </div>
 
+        <!-- Фильтр по группе студента (связанная модель) -->
+        <div class="col-md-2">
+            <label for="{{ filter_form.group.id_for_label }}" class="form-label small text-muted mb-1">{{ filter_form.group.label }}</label>
+            {{ filter_form.group }}
+            {% if filter_form.group.errors %}
+            <div class="invalid-feedback d-block">{{ filter_form.group.errors|striptags }}</div>
+            {% endif %}
+        </div>
+
+        <!-- Сортировка -->
+        <div class="col-md-2">
+            <label for="{{ filter_form.sort.id_for_label }}" class="form-label small text-muted mb-1">{{ filter_form.sort.label }}</label>
+            {{ filter_form.sort }}
+            {% if filter_form.sort.errors %}
+            <div class="invalid-feedback d-block">{{ filter_form.sort.errors|striptags }}</div>
+            {% endif %}
+        </div>
+
+        {% if current_status %}
+        <input type="hidden" name="status" value="{{ current_status }}">
+        {% endif %}
+
         <!-- Кнопка поиска -->
-        <div class="col-md-3 d-flex gap-2">
-            <button type="submit" class="btn btn-primary w-100">
-                <i class="bi bi-funnel me-1"></i>Применить
+        <div class="col-md-1 d-flex gap-1 align-self-end">
+            <button type="submit" class="btn btn-primary w-100" title="Применить">
+                <i class="bi bi-funnel"></i>
             </button>
-            {% if query or current_status or current_supervisor %}
+            {% if query or current_status or current_supervisor or current_group or sort != "title" %}
             <a href="{% url 'coursework:topic_list' %}" class="btn btn-outline-secondary" title="Сбросить фильтры">
                 <i class="bi bi-x-lg"></i>
             </a>
@@ -59,12 +85,12 @@
         <div class="col-12 pt-2 border-top">
             <div class="d-flex flex-wrap gap-2 align-items-center">
                 <span class="text-muted small me-2">Статус:</span>
-                <a href="?{% if query %}q={{ query }}&{% endif %}{% if current_supervisor %}supervisor={{ current_supervisor }}{% endif %}"
+                <a href="{% querystring status=None page=1 %}"
                    class="btn btn-sm {% if not current_status %}btn-dark{% else %}btn-outline-secondary{% endif %} rounded-pill">
                     Все статусы
                 </a>
                 {% for status_val, status_name in statuses %}
-                <a href="?status={{ status_val }}{% if query %}&q={{ query }}{% endif %}{% if current_supervisor %}&supervisor={{ current_supervisor }}{% endif %}"
+                <a href="{% querystring status=status_val page=1 %}"
                    class="btn btn-sm {% if current_status == status_val %}btn-primary{% else %}btn-outline-secondary{% endif %} rounded-pill">
                     {{ status_name }}
                 </a>
@@ -73,6 +99,13 @@
         </div>
     </form>
 </div>
+
+{% if error %}
+<div class="alert alert-warning d-flex align-items-center gap-2 mb-4" role="alert">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <div>{{ error }}</div>
+</div>
+{% endif %}
 
 <!-- Список тем -->
 <div class="card shadow-sm">
@@ -94,7 +127,7 @@
                     <tr>
                         <td class="fw-bold text-muted">{{ topic.id }}</td>
                         <td>
-                            <a href="{% url 'coursework:topic_detail' topic.id %}" class="fw-bold text-decoration-none text-dark d-block mb-1">
+                            <a href="{{ topic.get_absolute_url }}" class="fw-bold text-decoration-none text-dark d-block mb-1">
                                 {{ topic.title }}
                             </a>
                             {% if topic.description %}
@@ -126,9 +159,28 @@
                             </span>
                         </td>
                         <td class="text-end">
-                            <a href="{% url 'coursework:topic_detail' topic.id %}" class="btn btn-sm btn-outline-primary">
-                                Подробнее <i class="bi bi-chevron-right ms-1"></i>
-                            </a>
+                            <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                                <a href="{{ topic.get_absolute_url }}" class="btn btn-sm btn-outline-primary">
+                                    Подробнее
+                                </a>
+                                <a href="{% url 'coursework:topic_update' slug=topic.slug %}"
+                                   class="btn btn-sm btn-outline-secondary"
+                                   title="Редактировать тему">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                {% if topic.status == 'закреплена' or topic.status == 'на проверке' %}
+                                <form method="post"
+                                      action="{% url 'coursework:topic_release' slug=topic.slug %}"
+                                      class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-warning"
+                                            title="Освободить тему">
+                                        <i class="bi bi-unlock"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
                         </td>
                     </tr>
                     {% empty %}
@@ -145,4 +197,49 @@
         </div>
     </div>
 </div>
+
+<!-- Постраничный вывод (Paginator) -->
+{% if page_obj.paginator.num_pages > 1 %}
+<nav aria-label="Навигация по страницам" class="mt-4">
+    <ul class="pagination justify-content-center mb-0">
+        {% if page_obj.has_previous %}
+        <li class="page-item">
+            <a class="page-link" href="{% querystring page=page_obj.previous_page_number %}">
+                &laquo; Назад
+            </a>
+        </li>
+        {% else %}
+        <li class="page-item disabled">
+            <span class="page-link">&laquo; Назад</span>
+        </li>
+        {% endif %}
+
+        {% for page_number in page_obj.paginator.page_range %}
+            {% if page_number == page_obj.number %}
+            <li class="page-item active" aria-current="page">
+                <span class="page-link">{{ page_number }}</span>
+            </li>
+            {% else %}
+            <li class="page-item">
+                <a class="page-link" href="{% querystring page=page_number %}">
+                    {{ page_number }}
+                </a>
+            </li>
+            {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="{% querystring page=page_obj.next_page_number %}">
+                Далее &raquo;
+            </a>
+        </li>
+        {% else %}
+        <li class="page-item disabled">
+            <span class="page-link">Далее &raquo;</span>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
 {% endblock %}
